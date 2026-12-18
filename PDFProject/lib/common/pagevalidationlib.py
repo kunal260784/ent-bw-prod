@@ -91,7 +91,7 @@ class PageValidationPyMuPDF:
         image_count = 0
         drawing_count = 0
 
-        for blk in pg_dict.get("blocks",[]):
+        for blk in pg_dict.get("blocks", []):
 
             if blk is None:
                 continue
@@ -104,31 +104,86 @@ class PageValidationPyMuPDF:
                 drawing_count += 1
 
         return {
-                "text_block_count": text_block_count, 
-                "image_count": image_count,
-                "drawing_count": drawing_count
-                }
-    
-    @staticmethod
-    def validate_page_extraction(pg_dict: dict) -> bool:
-        """Check whether a PyMuPDF page dictionary is structurally valid.
+            "text_block_count": text_block_count,
+            "image_count": image_count,
+            "drawing_count": drawing_count,
+        }
 
-        Validates that the extracted page dictionary is a dict and that its
-        ``"blocks"`` entry is a list, i.e. the page extraction produced the
-        expected structure.
+    @staticmethod
+    def get_table_count(pg) -> int:
+        """Return the number of tables pymupdf detects on a page.
+
+        Uses pymupdf's heuristic table detector
+        (``page.find_tables()``). Unlike the block-type counts, this is a
+        detection result rather than a structural count, so it can be
+        slower and may miss or over-detect on unusual layouts.
 
         Args:
-            pg_dict: PyMuPDF page dictionary (from ``page.get_text("dict")``)
-                to validate.
+            pg: A PyMuPDF page object.
 
         Returns:
-            bool: ``True`` if ``pg_dict`` is a dict with a ``"blocks"`` list;
-            ``False`` otherwise.
+            int: Number of tables detected on the page.
         """
-        return (
-            isinstance(pg_dict, dict)
-            and isinstance(pg_dict.get("blocks"), list)
-        )
+        return len(pg.find_tables().tables)
+
+    # @staticmethod
+    # def get_content_count(pg_dict: dict) -> dict:
+    #     """Count text blocks, images, and drawings on a page.
+
+    #     Classifies each block in a PyMuPDF page dictionary by its ``type``
+    #     field: 0 for text blocks, 1 for images, and 3 for drawings.
+
+    #     Args:
+    #         pg_dict: PyMuPDF page dictionary (from ``page.get_text("dict")``)
+    #             containing a ``"blocks"`` list.
+
+    #     Returns:
+    #         dict: A dictionary with keys ``"text_block_count"``,
+    #         ``"image_count"``, and ``"drawing_count"`` mapping to their
+    #         respective integer counts.
+    #     """
+    #     text_block_count = 0
+    #     image_count = 0
+    #     drawing_count = 0
+
+    #     for blk in pg_dict.get("blocks",[]):
+
+    #         if blk is None:
+    #             continue
+
+    #         if blk.get("type") == 0:
+    #             text_block_count += 1
+    #         elif blk.get("type") == 1:
+    #             image_count += 1
+    #         elif blk.get("type") == 3:
+    #             drawing_count += 1
+
+    #     return {
+    #             "text_block_count": text_block_count, 
+    #             "image_count": image_count,
+    #             "drawing_count": drawing_count
+    #             }
+    
+    # @staticmethod
+    # def validate_page_extraction(pg_dict: dict) -> bool:
+    #     """Check whether a PyMuPDF page dictionary is structurally valid.
+
+    #     Validates that the extracted page dictionary is a dict and that its
+    #     ``"blocks"`` entry is a list, i.e. the page extraction produced the
+    #     expected structure.
+
+    #     Args:
+    #         pg_dict: PyMuPDF page dictionary (from ``page.get_text("dict")``)
+    #             to validate.
+
+    #     Returns:
+    #         bool: ``True`` if ``pg_dict`` is a dict with a ``"blocks"`` list;
+    #         ``False`` otherwise.
+    #     """
+    #     return (
+    #         isinstance(pg_dict, dict)
+    #         and isinstance(pg_dict.get("blocks"), list)
+    #     )
 
 
 

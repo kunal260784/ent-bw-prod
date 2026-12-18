@@ -6,7 +6,7 @@ validation definitions, table properties, and validation config from them.
 """
 import importlib
 import logging
-from pyspark.sql.functions import col
+from pyspark.sql.functions import col, lower
 from pyspark.sql import SparkSession
 from pyspark.sql.types import StructType
 
@@ -58,6 +58,7 @@ class SilverConfig:
         self.silvervalidationparameter = f"{self.catalog}.{self.controlTableSchema}.{envConfig.get('silvervalidationparameter')}"
 
         self.silverprocesstableproperties = f"{self.catalog}.{self.controlTableSchema}.{envConfig.get('silverprocesstableproperties')}"
+        # self.silverprocesstablepymupdfproperties = f"{self.catalog}.{self.controlTableSchema}.{envConfig.get('silverprocesstableproperties')}"
 
         self.silverprocesstargettable = f"{self.catalog}.{self.controlTableSchema}.{envConfig.get('silverprocesstargettable')}"
         self.silverprocesssourcewindowsspac = f"{self.catalog}.{self.controlTableSchema}.{envConfig.get('silverprocesssourcewindowsspac')}"
@@ -69,8 +70,14 @@ class SilverConfig:
         self.silvermergecolumnmapping = f"{self.catalog}.{self.controlTableSchema}.{envConfig.get('silvermergecolumnmapping')}"
         self.silvermergecondition = f"{self.catalog}.{self.controlTableSchema}.{envConfig.get('silvermergecondition')}"
         self.silvermergedefinition = f"{self.catalog}.{self.controlTableSchema}.{envConfig.get('silvermergedefinition')}"
+        self.silverdocumentparserconfig = f"{self.catalog}.{self.controlTableSchema}.{envConfig.get('silverdocumentparserconfig')}"
 
 
+    def getParserConfig(self, type: str):
+        return BWLib.convertToList( (self.spark.read.table(self.silverdocumentparserconfig)
+                .filter(lower(col('document_type')) == type.lower())
+                .select('parser_code')),'parser_code')
+        
 
     def getTargetTableID(self, table_name: str):
         return self.load_target_table(table_name)[0].get('id')
@@ -202,11 +209,11 @@ class SilverConfig:
 
         return BWLib.generateSchemaFromConfig(df, 'name','value')
     
-    def getSilverParquetColumns(self):
+    def getSilverPYMUPDFProperties(self):
         """Return a STRUCT TYPE object holding parquet schema."""
         df = ((self.spark.read
                             .table(self.silverprocesstableproperties)
-                            ).filter(col('type') == 'PARQUET_COLUMN')
+                            ).filter(col('type') == 'PYMUPDF_PROCESS_CONFIG')
                          .select('name','value')
                          .orderBy(col('order'))
         )

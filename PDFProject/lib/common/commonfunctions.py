@@ -21,6 +21,16 @@ class BWLib:
         return {row[key]: row[value] for row in df.select(key, value).collect()}
 
     @staticmethod
+    def getAliasExpressions(df: DataFrame, name: str, alias: str) -> list:
+        """Return one PySpark column expression per row of `df`, in the
+        DataFrame's row order: col(<name>).alias(<alias>) when the alias
+        value is set, else col(<name>).alias(<name>) — an alias is ALWAYS
+        applied, falling back to the name when the alias is null. Ready to
+        spread into a select()."""
+        return [col(row[name]).alias(row[alias] or row[name])
+                for row in df.select(name, alias).collect()]
+
+    @staticmethod
     def getNullRows(df: DataFrame, name: str) -> DataFrame:
         return df.filter(col(name).isNull())
 

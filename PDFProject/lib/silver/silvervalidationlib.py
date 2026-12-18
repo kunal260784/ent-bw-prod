@@ -1,6 +1,6 @@
 import logging
 
-from pyspark.sql.functions import col, struct, to_json, current_timestamp, lit, current_user, count,expr
+from pyspark.sql.functions import col, struct, to_json, current_timestamp, lit, current_user, count,expr, when
 from pyspark.sql.window import Window
 import importlib
 import os, sys
@@ -247,7 +247,7 @@ class ExpressionValidator:
                 )
 
             if not self.failure_action or self.failure_action not in (
-                "FAILED", "FAIL", "ERROR", "REJECT"
+                "FAILED", "FAIL", "ERROR", "REJECT","INFO"
             ):
                 raise ValueError(
                     f"Invalid failure action: {self.failure_action}"
@@ -276,12 +276,16 @@ class ExpressionValidator:
                 if invalid_count > 0:
                     badRecordWriter.write_bad_records(df.filter(invalid_condition))
                     return df.filter(valid_condition)
+            elif self.failure_action == "INFO":
+                return df.select("*", lit(self.allowed_values[0]).alias(self.rule_code.lower()),
+                          when(invalid_condition, lit("FAILED")).otherwise(lit("PASSED")).alias(f'{self.rule_code}_result'.lower()))
             else:
-                    raise ValueError(f"Invalid failure action {self.failure_action}")
+                raise ValueError(f"Invalid failure action {self.failure_action}")
 
             return df
-        
 
+
+        
 
 
 
